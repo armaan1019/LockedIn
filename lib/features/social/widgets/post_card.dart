@@ -329,12 +329,22 @@ class _PostCardState extends State<PostCard> {
                             ),
                           );
                         },
-                        child: Text(
-                          widget.authorName,
-                          style: const TextStyle(
-                            fontWeight: FontWeight.w600,
-                            fontSize: 16,
-                          ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text(
+                              widget.authorName,
+                              style: const TextStyle(
+                                fontWeight: FontWeight.w600,
+                                fontSize: 16,
+                              ),
+                            ),
+                            const SizedBox(width: 4),
+                            Icon(
+                              Icons.chevron_right,
+                              size: 18,
+                            )
+                          ],
                         ),
                       ),
                       const SizedBox(height: 2),

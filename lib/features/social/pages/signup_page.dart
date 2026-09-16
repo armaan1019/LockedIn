@@ -18,6 +18,7 @@ class _SignUpPageState extends State<SignUpPage> {
 
   bool _obscurePassword = true;
   bool _isLoading = false;
+  bool _agreedToTerms = false;
 
   @override
   void dispose() {
@@ -27,9 +28,18 @@ class _SignUpPageState extends State<SignUpPage> {
     super.dispose();
   }
 
-  // 🔥 Replace this with your actual signup logic later
   Future<void> _handleSignUp() async {
     if (!_formKey.currentState!.validate()) return;
+
+    if (!_agreedToTerms) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            "Please agree to the Terms of Use and Community Guidelines.",
+          ),
+        ),
+      );
+    }
 
     setState(() => _isLoading = true);
 
@@ -153,11 +163,35 @@ class _SignUpPageState extends State<SignUpPage> {
 
                 const SizedBox(height: 24),
 
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Checkbox(
+                      value: _agreedToTerms,
+                      onChanged: (value) {
+                        setState(() {
+                          _agreedToTerms = value ?? false;
+                        });
+                      },
+                    ),
+                    const Expanded(
+                      child: Padding(
+                        padding: EdgeInsets.only(top: 12),
+                        child: Text(
+                          "I agree to the Terms of Use and Community Guidelines.",
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+
+                const SizedBox(height: 24),
+
                 /// SIGN UP BUTTON
                 SizedBox(
                   height: 50,
                   child: FilledButton(
-                    onPressed: _isLoading ? null : _handleSignUp,
+                    onPressed: (_isLoading || !_agreedToTerms) ? null : _handleSignUp,
                     child: _isLoading
                         ? const CircularProgressIndicator(color: Colors.white)
                         : const Text("Sign Up", style: TextStyle(fontSize: 16)),
