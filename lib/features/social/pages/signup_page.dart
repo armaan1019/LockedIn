@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../../core/services/session_manager.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 class SignUpPage extends StatefulWidget {
   const SignUpPage({super.key});
@@ -26,6 +27,18 @@ class _SignUpPageState extends State<SignUpPage> {
     _usernameController.dispose();
     _passwordController.dispose();
     super.dispose();
+  }
+
+  Future<void> _openTerms() async {
+    final uri = Uri.parse('https://lockedinfitness.app/terms');
+
+    if (!await launchUrl(uri, mode: LaunchMode.externalApplication)) {
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text("Could not open Terms & Conditions.")),
+      );
+    }
   }
 
   Future<void> _handleSignUp() async {
@@ -174,11 +187,25 @@ class _SignUpPageState extends State<SignUpPage> {
                         });
                       },
                     ),
-                    const Expanded(
+                    Expanded(
                       child: Padding(
                         padding: EdgeInsets.only(top: 12),
-                        child: Text(
-                          "I agree to the Terms of Use and Community Guidelines.",
+                        child: Wrap(
+                          children: [
+                            const Text("I agree to the "),
+                            GestureDetector(
+                              onTap: _openTerms,
+                              child: const Text(
+                                "Terms & Conditions",
+                                style: TextStyle(
+                                  color: Colors.blue,
+                                  decoration: TextDecoration.underline,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                            ),
+                            const Text("."),
+                          ],
                         ),
                       ),
                     ),
@@ -191,7 +218,9 @@ class _SignUpPageState extends State<SignUpPage> {
                 SizedBox(
                   height: 50,
                   child: FilledButton(
-                    onPressed: (_isLoading || !_agreedToTerms) ? null : _handleSignUp,
+                    onPressed: (_isLoading || !_agreedToTerms)
+                        ? null
+                        : _handleSignUp,
                     child: _isLoading
                         ? const CircularProgressIndicator(color: Colors.white)
                         : const Text("Sign Up", style: TextStyle(fontSize: 16)),
