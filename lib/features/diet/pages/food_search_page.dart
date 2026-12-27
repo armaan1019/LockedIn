@@ -19,24 +19,41 @@ class _FoodSearchPageState extends State<FoodSearchPage> {
   @override
   void initState() {
     super.initState();
-    _results = FoodApi.searchFoods(widget.query).then((list) {
-      return list;
-    });
+    _results = FoodApi.searchFoods(widget.query);
+  }
+
+  String _formatNumber(double value) {
+    return value.toStringAsFixed(2).replaceFirst(
+      RegExp(r'\.?0+$'),
+      '',
+    );
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: Text('Results for "${widget.query}"')),
+      appBar: AppBar(
+        title: Text('Results for "${widget.query}"'),
+      ),
       body: FutureBuilder<List<Food>>(
         future: _results,
         builder: (context, snapshot) {
           if (snapshot.connectionState == ConnectionState.waiting) {
-            return const Center(child: CircularProgressIndicator());
+            return const Center(
+              child: CircularProgressIndicator(),
+            );
+          }
+
+          if (snapshot.hasError) {
+            return const Center(
+              child: Text('Something went wrong. Please try again.'),
+            );
           }
 
           if (!snapshot.hasData || snapshot.data!.isEmpty) {
-            return const Center(child: Text('No results found'));
+            return const Center(
+              child: Text('No results found'),
+            );
           }
 
           final foods = snapshot.data!;
@@ -45,16 +62,16 @@ class _FoodSearchPageState extends State<FoodSearchPage> {
             itemCount: foods.length,
             itemBuilder: (context, index) {
               final food = foods[index];
+
               return ListTile(
                 title: Text(food.name),
                 subtitle: Text(
-                  '${food.caloriesPer100g} kcal/100g · '
-                  'P ${food.proteinPer100g}g · '
-                  'C ${food.carbsPer100g}g · '
-                  'F ${food.fatPer100g}g',
+                  '${_formatNumber(food.caloriesPer100g)} kcal/100g · '
+                  'P ${_formatNumber(food.proteinPer100g)}g · '
+                  'C ${_formatNumber(food.carbsPer100g)}g · '
+                  'F ${_formatNumber(food.fatPer100g)}g',
                 ),
                 onTap: () async {
-                  // Go to the grams selector page
                   final ingredient = await Navigator.push<Ingredient>(
                     context,
                     MaterialPageRoute(
@@ -62,8 +79,9 @@ class _FoodSearchPageState extends State<FoodSearchPage> {
                     ),
                   );
 
+                  if (!mounted) return;
+
                   if (ingredient != null) {
-                    // Return the ingredient to CreateMealForm
                     Navigator.pop(context, ingredient);
                   }
                 },
