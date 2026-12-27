@@ -7,6 +7,7 @@ import 'saved_meals_page.dart';
 import '../widgets/meal_card.dart';
 import '../widgets/macro_info.dart';
 import '../widgets/create_meal_form.dart';
+import '../widgets/meal_category_card.dart';
 import '../models/saved_meal.dart';
 //import '../models/ingredient.dart';
 import '../models/meal_entry.dart';
@@ -29,6 +30,10 @@ class _DietPageState extends State<DietPage> {
   void initState() {
     super.initState();
     _initPage();
+  }
+
+  List<MealEntry> _getMealsByType(MealType type) {
+    return _meals.where((entry) => entry.mealType == type).toList();
   }
 
   Future<void> _initPage() async {
@@ -88,7 +93,7 @@ class _DietPageState extends State<DietPage> {
     await _loadMealsForSelectedDate();
   }
 
-  Future<void> _logExistingMeal(SavedMeal template) async {
+  Future<void> _logExistingMeal(SavedMeal template, MealType mealType) async {
     final dietRepo = context.read<DietRepository?>();
 
     if (dietRepo == null) return;
@@ -97,6 +102,7 @@ class _DietPageState extends State<DietPage> {
       entryId: '',
       meal: template.meal,
       date: _selectedDate,
+      mealType: mealType,
     );
 
     await dietRepo.addMealEntry(mealEntry);
@@ -169,6 +175,7 @@ class _DietPageState extends State<DietPage> {
       entryId: oldMealEntry.entryId,
       meal: updatedMealEntry.meal,
       date: oldMealEntry.date,
+      mealType: oldMealEntry.mealType,
     );
 
     await dietRepo.updateMealEntry(updated);
@@ -233,13 +240,18 @@ class _DietPageState extends State<DietPage> {
     );
   }*/
 
-  Future<void> _addMeal(MealEntry mealEntry) async {
+  Future<void> _addMeal(MealEntry mealEntry, MealType mealType) async {
     final dietRepo = context.read<DietRepository?>();
 
     if (dietRepo == null) return;
 
     await dietRepo.addMealEntry(
-      MealEntry(entryId: '', meal: mealEntry.meal, date: _selectedDate),
+      MealEntry(
+        entryId: '',
+        meal: mealEntry.meal,
+        date: _selectedDate,
+        mealType: mealType,
+      ),
     );
 
     await _loadMealsForSelectedDate();
@@ -258,7 +270,7 @@ class _DietPageState extends State<DietPage> {
     await dietRepo.updateSavedMeal(savedMeal);
   }
 
-  void _showCreateMealSheet() {
+  void _showCreateMealSheet(MealType mealType) {
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
@@ -267,14 +279,14 @@ class _DietPageState extends State<DietPage> {
           bottom: MediaQuery.of(context).viewInsets.bottom,
         ),
         child: CreateMealForm(
-          onSave: _addMeal,
+          onSave: (mealEntry) => _addMeal(mealEntry, mealType),
           onSaveTemplate: _saveMealTemplate,
         ),
       ),
     );
   }
 
-  void _showAddOptionsSheet() {
+  void _showAddOptionsSheet(MealType mealType) {
     showModalBottomSheet(
       context: context,
       builder: (context) {
@@ -284,10 +296,10 @@ class _DietPageState extends State<DietPage> {
             children: [
               ListTile(
                 leading: const Icon(Icons.edit),
-                title: const Text('Create meal manually'),
+                title: const Text('Create meal'),
                 onTap: () {
                   Navigator.pop(context);
-                  _showCreateMealSheet();
+                  _showCreateMealSheet(mealType);
                 },
               ),
               ListTile(
@@ -319,7 +331,7 @@ class _DietPageState extends State<DietPage> {
                   );
 
                   if (selectedMeal != null) {
-                    _logExistingMeal(selectedMeal);
+                    _logExistingMeal(selectedMeal, mealType);
                   }
                 },
               ),
@@ -327,6 +339,38 @@ class _DietPageState extends State<DietPage> {
           ),
         );
       },
+    );
+  }
+
+  Widget _buildMealCategoryCard({
+    required String title,
+    required MealType type,
+  }) {
+    final categoryMeals = _getMealsByType(type);
+
+    int findMealIndex(MealEntry entry) {
+      return _meals.indexWhere((meal) => meal.entryId == entry.entryId);
+    }
+
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: MealCategoryCard(
+        title: title,
+        meals: categoryMeals,
+        onAdd: () => _showAddOptionsSheet(type),
+        onEdit: (entry) {
+          final index = findMealIndex(entry);
+          if (index != -1) {
+            _openEditSheet(index, entry);
+          }
+        },
+        onDelete: (entry) {
+          final index = findMealIndex(entry);
+          if (index != -1) {
+            _deleteMeal(index);
+          }
+        },
+      ),
     );
   }
 
@@ -477,26 +521,30 @@ class _DietPageState extends State<DietPage> {
                     ),
                     const SizedBox(height: 12),
                     Expanded(
-                      child: ListView.builder(
-                        itemCount: _meals.length,
-                        itemBuilder: (context, index) {
-                          final mealEntry = _meals[index];
-                          return MealCard(
-                            mealEntry: mealEntry,
-                            index: index,
-                            onDelete: _deleteMeal,
-                            onEdit: (i, m) => _openEditSheet(i, m),
-                          );
-                        },
+                      child: ListView(
+                        children: [
+                          _buildMealCategoryCard(
+                            title: 'Breakfast',
+                            type: MealType.breakfast,
+                          ),
+                          _buildMealCategoryCard(
+                            title: 'Lunch',
+                            type: MealType.lunch,
+                          ),
+                          _buildMealCategoryCard(
+                            title: 'Dinner',
+                            type: MealType.dinner,
+                          ),
+                          _buildMealCategoryCard(
+                            title: 'Snacks',
+                            type: MealType.snacks,
+                          ),
+                        ],
                       ),
                     ),
                   ],
                 ),
               ),
-      ),
-      floatingActionButton: FloatingActionButton(
-        onPressed: _showAddOptionsSheet,
-        child: const Icon(Icons.add),
       ),
     );
   }

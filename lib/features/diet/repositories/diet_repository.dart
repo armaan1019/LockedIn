@@ -51,6 +51,7 @@ class DietRepository {
     await entryRef.set({
       'meal': meal.toMap(),
       'date': Timestamp.fromDate(mealEntry.date),
+      'mealType': mealEntry.mealType?.name,
       'createdAt': FieldValue.serverTimestamp(),
     });
   }
@@ -78,6 +79,7 @@ class DietRepository {
   Future<void> updateMealEntry(MealEntry mealEntry) async {
     await _dietEntries.doc(mealEntry.entryId).update({
       'meal': mealEntry.meal.toMap(),
+      'mealType': mealEntry.mealType?.name,
     });
   }
 
@@ -85,10 +87,18 @@ class DietRepository {
     final mealMap = (data['meal'] as Map<String, dynamic>?) ?? {};
     final ingredients = _ingredientsFromMealMap(mealMap);
 
+    final mealTypeString = data['mealType'];
+
+    final mealType = MealType.values.cast<MealType?>().firstWhere(
+      (type) => type?.name == mealTypeString,
+      orElse: () => null,
+    );
+
     return MealEntry(
       entryId: id,
       meal: Meal.fromMap(mealMap, ingredients),
       date: (data['date'] as Timestamp?)?.toDate() ?? DateTime.now(),
+      mealType: mealType,
     );
   }
 

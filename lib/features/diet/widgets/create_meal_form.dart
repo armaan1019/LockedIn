@@ -29,6 +29,7 @@ class CreateMealForm extends StatefulWidget {
 class _CreateMealFormState extends State<CreateMealForm> {
   final _mealNameController = TextEditingController();
   final List<Ingredient> _ingredients = [];
+  bool _isSaving = false;
 
   @override
   void dispose() {
@@ -49,19 +50,36 @@ class _CreateMealFormState extends State<CreateMealForm> {
   }
 
   Future<void> _saveMeal() async {
-    if (_mealNameController.text.isEmpty || _ingredients.isEmpty) return;
+    final name = _mealNameController.text.trim();
 
-    final meal = Meal(
-      name: _mealNameController.text,
-      ingredients: List.from(_ingredients),
-    );
+    if (name.isEmpty || _ingredients.isEmpty || _isSaving) return;
 
-    await widget.onSave(
-      MealEntry(entryId: '', meal: meal, date: DateTime.now()),
-    );
+    setState(() {
+      _isSaving = true;
+    });
 
-    if (!mounted) return;
-    Navigator.pop(context);
+    try {
+      final meal = Meal(name: name, ingredients: List.from(_ingredients));
+
+      await widget.onSave(
+        MealEntry(entryId: '', meal: meal, date: DateTime.now()),
+      );
+
+      if (!mounted) return;
+      Navigator.pop(context);
+    } catch (e) {
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text('Failed to save meal: $e')));
+    } finally {
+      if (mounted) {
+        setState(() {
+          _isSaving = false;
+        });
+      }
+    }
   }
 
   @override
@@ -214,7 +232,7 @@ class _CreateMealFormState extends State<CreateMealForm> {
               children: [
                 Expanded(
                   child: FilledButton(
-                    onPressed: _saveMeal,
+                    onPressed: _isSaving ? null : _saveMeal,
                     child: Text(
                       widget.isEditing ? 'Save Changes' : 'Add to Today',
                     ),
