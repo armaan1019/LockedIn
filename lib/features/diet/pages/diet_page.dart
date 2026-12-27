@@ -4,7 +4,6 @@ import 'package:provider/provider.dart';
 //import '../models/food.dart';
 //import 'barcode_scanner_page.dart';
 import 'saved_meals_page.dart';
-import '../widgets/meal_card.dart';
 import '../widgets/macro_info.dart';
 import '../widgets/create_meal_form.dart';
 import '../widgets/meal_category_card.dart';
