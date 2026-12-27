@@ -19,12 +19,7 @@ class _FoodSearchPageState extends State<FoodSearchPage> {
   @override
   void initState() {
     super.initState();
-    print('Searching for: "${widget.query}"');
     _results = FoodApi.searchFoods(widget.query).then((list) {
-      print('Found ${list.length} items');
-      for (var f in list) {
-        print(f.name);
-      }
       return list;
     });
   }

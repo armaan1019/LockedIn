@@ -5,6 +5,9 @@ import '../models/saved_meal.dart';
 import '../models/ingredient.dart';
 import '../models/meal_entry.dart';
 import '../models/meal.dart';
+import '../services/food_api.dart';
+import '../models/food.dart';
+import '../pages/barcode_scanner_page.dart';
 
 class CreateMealForm extends StatefulWidget {
   final bool isEditing;
@@ -30,6 +33,7 @@ class _CreateMealFormState extends State<CreateMealForm> {
   final _mealNameController = TextEditingController();
   final List<Ingredient> _ingredients = [];
   bool _isSaving = false;
+  bool _isScanning = false;
 
   @override
   void dispose() {
@@ -46,6 +50,52 @@ class _CreateMealFormState extends State<CreateMealForm> {
       _ingredients.addAll(widget.initialMeal!.ingredients);
     } else if (widget.initialIngredient != null) {
       _ingredients.add(widget.initialIngredient!);
+    }
+  }
+
+  Ingredient _ingredientFromFood(Food food) {
+    return Ingredient(id: '', food: food, servings: 1.0);
+  }
+
+  Future<void> _scanBarcodeAndAddIngredient() async {
+    setState(() => _isScanning = true);
+
+    try {
+      final barcode = await Navigator.push<String>(
+        context,
+        MaterialPageRoute(builder: (_) => const BarcodeScannerPage()),
+      );
+
+      if (!mounted || barcode == null) return;
+
+      final food = await FoodApi.fetchByBarcode(barcode);
+
+      if (!mounted) return;
+
+      if (food == null) {
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(const SnackBar(content: Text('Food not found')));
+        return;
+      }
+
+      setState(() {
+        _ingredients.add(_ingredientFromFood(food));
+      });
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('${food.name} added to ingredients')),
+      );
+    } catch (e) {
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text('Failed to scan food: $e')));
+    } finally {
+      if (mounted) {
+        setState(() => _isScanning = false);
+      }
     }
   }
 
@@ -102,6 +152,8 @@ class _CreateMealFormState extends State<CreateMealForm> {
               'Create Meal',
               style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
             ),
+
+            const SizedBox(height: 12),
 
             TextField(
               controller: _mealNameController,
@@ -225,6 +277,17 @@ class _CreateMealFormState extends State<CreateMealForm> {
                   });
                 }
               },
+            ),
+            TextButton.icon(
+              icon: _isScanning
+                  ? const SizedBox(
+                      width: 18,
+                      height: 18,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    )
+                  : const Icon(Icons.qr_code_scanner),
+              label: Text(_isScanning ? 'Scanning...' : 'Scan Barcode'),
+              onPressed: _isScanning ? null : _scanBarcodeAndAddIngredient,
             ),
             const SizedBox(height: 12),
 

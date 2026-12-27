@@ -1,14 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
-//import '../services/food_api.dart';
-//import '../models/food.dart';
-//import 'barcode_scanner_page.dart';
 import 'saved_meals_page.dart';
 import '../widgets/macro_info.dart';
 import '../widgets/create_meal_form.dart';
 import '../widgets/meal_category_card.dart';
 import '../models/saved_meal.dart';
-//import '../models/ingredient.dart';
 import '../models/meal_entry.dart';
 import '../repositories/diet_repository.dart';
 
@@ -201,44 +197,6 @@ class _DietPageState extends State<DietPage> {
     );
   }
 
-  /*Future<void> _scanBarcodeAndAddMeal() async {
-    // Navigate to barcode scanner and wait for result
-    final barcode = await Navigator.push<String>(
-      context,
-      MaterialPageRoute(builder: (_) => const BarcodeScannerPage()),
-    );
-
-    if (barcode == null) return;
-
-    // Fetch food from API
-    final food = await FoodApi.fetchByBarcode(barcode);
-
-    if (food == null) {
-      if (!mounted) return;
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(const SnackBar(content: Text('Food not found')));
-      return;
-    }
-
-    // Open AddMealForm with auto-filled food
-    if (!mounted) return;
-    showModalBottomSheet(
-      context: context,
-      isScrollControlled: true,
-      builder: (_) => Padding(
-        padding: EdgeInsets.only(
-          bottom: MediaQuery.of(context).viewInsets.bottom,
-        ),
-        child: CreateMealForm(
-          onSave: _addMeal,
-          onSaveTemplate: _saveMealTemplate,
-          initialIngredient: _ingredientFromFood(food),
-        ),
-      ),
-    );
-  }*/
-
   Future<void> _addMeal(MealEntry mealEntry, MealType mealType) async {
     final dietRepo = context.read<DietRepository?>();
 
@@ -299,18 +257,6 @@ class _DietPageState extends State<DietPage> {
                 onTap: () {
                   Navigator.pop(context);
                   _showCreateMealSheet(mealType);
-                },
-              ),
-              ListTile(
-                leading: const Icon(Icons.qr_code_scanner),
-                title: const Text('Scan barcode'),
-                onTap: () {
-                  Navigator.pop(context);
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(
-                      content: Text('Barcode Scanning coming soon'),
-                    ),
-                  );
                 },
               ),
               ListTile(
