@@ -11,7 +11,7 @@ class Ingredient {
     return {'food': food.toMap(), 'servings': servings};
   }
 
-  factory Ingredient.fromMap(String id, Map<String, dynamic> map, Food food) {
+  factory Ingredient.fromMap(String id, Map<String, dynamic> map) {
     return Ingredient(
       id: id,
       food: Food.fromMap(map['food'] as Map<String, dynamic>),
@@ -21,7 +21,9 @@ class Ingredient {
 
   String get name => food.name;
 
-  double get grams => food.defaultServingGrams * servings;
+  double get quantity => food.defaultServingAmount * servings;
+
+  FoodNutritionUnit get quantityUnit => food.nutritionUnit;
 
   int get calories => food.caloriesForServings(servings);
   int get protein => food.proteinForServings(servings).round();

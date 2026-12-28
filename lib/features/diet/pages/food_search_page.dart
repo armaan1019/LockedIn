@@ -23,25 +23,34 @@ class _FoodSearchPageState extends State<FoodSearchPage> {
   }
 
   String _formatNumber(double value) {
-    return value.toStringAsFixed(2).replaceFirst(
-      RegExp(r'\.?0+$'),
-      '',
-    );
+    return value.toStringAsFixed(2).replaceFirst(RegExp(r'\.?0+$'), '');
+  }
+
+  String _nutritionSubtitle(Food food) {
+    final hasServing = food.hasServing;
+
+    final multiplier = hasServing ? food.defaultServingAmount / 100 : 1.0;
+
+    final servingLabel = hasServing
+        ? 'per ${food.defaultServingDescription}'
+        : food.per100Label;
+
+    return '${_formatNumber(food.caloriesPer100Unit * multiplier)} kcal · '
+        'P ${_formatNumber(food.proteinPer100Unit * multiplier)}g · '
+        'C ${_formatNumber(food.carbsPer100Unit * multiplier)}g · '
+        'F ${_formatNumber(food.fatPer100Unit * multiplier)}g · '
+        '$servingLabel';
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        title: Text('Results for "${widget.query}"'),
-      ),
+      appBar: AppBar(title: Text('Results for "${widget.query}"')),
       body: FutureBuilder<List<Food>>(
         future: _results,
         builder: (context, snapshot) {
           if (snapshot.connectionState == ConnectionState.waiting) {
-            return const Center(
-              child: CircularProgressIndicator(),
-            );
+            return const Center(child: CircularProgressIndicator());
           }
 
           if (snapshot.hasError) {
@@ -51,9 +60,7 @@ class _FoodSearchPageState extends State<FoodSearchPage> {
           }
 
           if (!snapshot.hasData || snapshot.data!.isEmpty) {
-            return const Center(
-              child: Text('No results found'),
-            );
+            return const Center(child: Text('No results found'));
           }
 
           final foods = snapshot.data!;
@@ -65,12 +72,7 @@ class _FoodSearchPageState extends State<FoodSearchPage> {
 
               return ListTile(
                 title: Text(food.name),
-                subtitle: Text(
-                  '${_formatNumber(food.caloriesPer100g)} kcal/100g · '
-                  'P ${_formatNumber(food.proteinPer100g)}g · '
-                  'C ${_formatNumber(food.carbsPer100g)}g · '
-                  'F ${_formatNumber(food.fatPer100g)}g',
-                ),
+                subtitle: Text(_nutritionSubtitle(food)),
                 onTap: () async {
                   final ingredient = await Navigator.push<Ingredient>(
                     context,

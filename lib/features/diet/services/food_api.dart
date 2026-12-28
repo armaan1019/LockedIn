@@ -5,6 +5,13 @@ import 'package:http/http.dart' as http;
 
 import '../models/food.dart';
 
+class _ServingAmount {
+  final double amount;
+  final FoodNutritionUnit unit;
+
+  const _ServingAmount({required this.amount, required this.unit});
+}
+
 class FoodApi {
   static const Duration _timeout = Duration(seconds: 15);
 
@@ -19,6 +26,14 @@ class FoodApi {
     }
   }
 
+  static String _formatServingAmount(_ServingAmount serving) {
+    final amount = serving.amount % 1 == 0
+        ? serving.amount.toStringAsFixed(0)
+        : serving.amount.toStringAsFixed(2).replaceFirst(RegExp(r'\.?0+$'), '');
+
+    return '$amount ${serving.unit.abbreviation}';
+  }
+
   // Convert API values into doubles.
   static double? _toDouble(dynamic value) {
     if (value is num) return value.toDouble();
@@ -28,7 +43,7 @@ class FoodApi {
 
   // Convert supported weight units into grams.
   // Volume units (ml) are intentionally not converted to grams.
-  static double? _toGrams(dynamic amount, dynamic unit) {
+  static _ServingAmount? _toServingAmount(dynamic amount, dynamic unit) {
     final value = _toDouble(amount);
 
     if (value == null || value <= 0) return null;
@@ -40,24 +55,61 @@ class FoodApi {
       case 'gram':
       case 'grams':
       case 'grm':
-        return value;
+        return _ServingAmount(amount: value, unit: FoodNutritionUnit.grams);
 
       case 'oz':
-      case 'onz':
       case 'ounce':
       case 'ounces':
-        return value * 28.349523125;
+        return _ServingAmount(
+          amount: value * 28.349523125,
+          unit: FoodNutritionUnit.grams,
+        );
 
       case 'lb':
       case 'lbs':
       case 'pound':
       case 'pounds':
-        return value * 453.59237;
+        return _ServingAmount(
+          amount: value * 453.59237,
+          unit: FoodNutritionUnit.grams,
+        );
 
       case 'kg':
       case 'kilogram':
       case 'kilograms':
-        return value * 1000;
+        return _ServingAmount(
+          amount: value * 1000,
+          unit: FoodNutritionUnit.grams,
+        );
+
+      case 'ml':
+      case 'milliliter':
+      case 'milliliters':
+      case 'millilitre':
+      case 'millilitres':
+        return _ServingAmount(
+          amount: value,
+          unit: FoodNutritionUnit.milliliters,
+        );
+
+      case 'l':
+      case 'liter':
+      case 'liters':
+      case 'litre':
+      case 'litres':
+        return _ServingAmount(
+          amount: value * 1000,
+          unit: FoodNutritionUnit.milliliters,
+        );
+
+      case 'fl oz':
+      case 'floz':
+      case 'fluid ounce':
+      case 'fluid ounces':
+        return _ServingAmount(
+          amount: value * 29.5735295625,
+          unit: FoodNutritionUnit.milliliters,
+        );
 
       default:
         return null;
@@ -66,29 +118,17 @@ class FoodApi {
 
   // Fallback for Open Food Facts products that only
   // provide a readable serving size.
-  static double? _parseServingSize(String? servingSize) {
+  static _ServingAmount? _parseServingSize(String? servingSize) {
     if (servingSize == null || servingSize.isEmpty) return null;
 
-    // Prefer grams if both grams and ounces are present.
-    final gramMatch = RegExp(
-      r'(\d+(?:\.\d+)?)\s*(?:g|grams?)\b',
+    final match = RegExp(
+      r'(\d+(?:\.\d+)?)\s*(fl\s?oz|milliliters?|millilitres?|ml|grams?|grm|g|ounces?|oz)\b',
       caseSensitive: false,
     ).firstMatch(servingSize);
 
-    if (gramMatch != null) {
-      return _toGrams(gramMatch.group(1), 'g');
-    }
+    if (match == null) return null;
 
-    final ounceMatch = RegExp(
-      r'(\d+(?:\.\d+)?)\s*(?:oz|ounces?)\b',
-      caseSensitive: false,
-    ).firstMatch(servingSize);
-
-    if (ounceMatch != null) {
-      return _toGrams(ounceMatch.group(1), 'oz');
-    }
-
-    return null;
+    return _toServingAmount(match.group(1), match.group(2));
   }
 
   // --- Open Food Facts: Barcode Lookup ---
@@ -104,7 +144,8 @@ class FoodApi {
         {
           'fields':
               'product_name,nutriments,serving_size,'
-              'serving_quantity,serving_quantity_unit',
+              'serving_quantity,serving_quantity_unit,'
+              'product_quantity_unit',
         },
       );
 
@@ -147,22 +188,29 @@ class FoodApi {
           caloriesKcal ?? (caloriesKj != null ? caloriesKj / 4.184 : 0.0);
 
       // Get the actual serving weight when available.
-      final servingGrams =
-          _toGrams(
+      final serving =
+          _toServingAmount(
             product['serving_quantity'],
             product['serving_quantity_unit'],
           ) ??
           _parseServingSize(product['serving_size']?.toString());
 
+      final servingDescription = product['serving_size']?.toString().trim();
+
       return Food(
         name: product['product_name']?.toString().trim().isNotEmpty == true
             ? product['product_name'].toString()
             : 'Unknown food',
-        caloriesPer100g: calories,
-        proteinPer100g: _toDouble(nutriments['proteins_100g']) ?? 0.0,
-        carbsPer100g: _toDouble(nutriments['carbohydrates_100g']) ?? 0.0,
-        fatPer100g: _toDouble(nutriments['fat_100g']) ?? 0.0,
-        defaultServingGrams: servingGrams ?? 100.0,
+        caloriesPer100Unit: calories,
+        proteinPer100Unit: _toDouble(nutriments['proteins_100g']) ?? 0.0,
+        carbsPer100Unit: _toDouble(nutriments['carbohydrates_100g']) ?? 0.0,
+        fatPer100Unit: _toDouble(nutriments['fat_100g']) ?? 0.0,
+        defaultServingAmount: serving?.amount ?? 100.0,
+        nutritionUnit: serving?.unit ?? FoodNutritionUnit.grams,
+        defaultServingDescription:
+            serving != null && servingDescription?.isNotEmpty == true
+            ? servingDescription
+            : null,
       );
     } catch (e) {
       print('Error fetching barcode $cleanedBarcode: $e');
@@ -270,20 +318,44 @@ class FoodApi {
 
         final fat = _nutrientValue(nutrients, ['Total lipid (fat)']);
 
-        // USDA branded products can provide their serving
-        // weight in grams or ounces.
-        final servingGrams = _toGrams(
+        // Extract USDA serving information.
+        final serving = _toServingAmount(
           food['servingSize'],
           food['servingSizeUnit'],
         );
 
+        final isBranded = food['dataType']?.toString() == 'Branded';
+
+        // USDA branded products can use either a 100g or 100ml
+        // nutritional basis. Non-branded foods use a 100g basis.
+        final nutritionUnit =
+            isBranded && serving?.unit == FoodNutritionUnit.milliliters
+            ? FoodNutritionUnit.milliliters
+            : FoodNutritionUnit.grams;
+
+        // Only use servings compatible with the nutritional basis.
+        final compatibleServing =
+            serving != null && serving.unit == nutritionUnit ? serving : null;
+
+        final householdServing = food['householdServingFullText']
+            ?.toString()
+            .trim();
+
+        final servingDescription = compatibleServing == null
+            ? null
+            : householdServing?.isNotEmpty == true
+            ? householdServing
+            : _formatServingAmount(compatibleServing);
+
         return Food(
           name: food['description']?.toString() ?? 'Unknown food',
-          caloriesPer100g: calories,
-          proteinPer100g: protein,
-          carbsPer100g: carbs,
-          fatPer100g: fat,
-          defaultServingGrams: servingGrams ?? 100.0,
+          caloriesPer100Unit: calories,
+          proteinPer100Unit: protein,
+          carbsPer100Unit: carbs,
+          fatPer100Unit: fat,
+          defaultServingAmount: serving?.amount ?? 100.0,
+          nutritionUnit: nutritionUnit,
+          defaultServingDescription: servingDescription,
         );
       }).toList();
     } catch (e, st) {
