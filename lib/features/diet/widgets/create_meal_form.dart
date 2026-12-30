@@ -6,7 +6,7 @@ import '../models/ingredient.dart';
 import '../models/meal_entry.dart';
 import '../models/meal.dart';
 import '../services/food_api.dart';
-import '../models/food.dart';
+import '../pages/add_ingredient_page.dart';
 import '../pages/barcode_scanner_page.dart';
 
 class CreateMealForm extends StatefulWidget {
@@ -53,10 +53,6 @@ class _CreateMealFormState extends State<CreateMealForm> {
     }
   }
 
-  Ingredient _ingredientFromFood(Food food) {
-    return Ingredient(id: '', food: food, servings: 1.0);
-  }
-
   Future<void> _scanBarcodeAndAddIngredient() async {
     setState(() => _isScanning = true);
 
@@ -79,8 +75,17 @@ class _CreateMealFormState extends State<CreateMealForm> {
         return;
       }
 
+      // Open the serving selection page with the scanned food.
+      final ingredient = await Navigator.push<Ingredient>(
+        context,
+        MaterialPageRoute(builder: (_) => AddIngredientPage(food: food)),
+      );
+
+      // Only add the ingredient if the user confirms.
+      if (!mounted || ingredient == null) return;
+
       setState(() {
-        _ingredients.add(_ingredientFromFood(food));
+        _ingredients.add(ingredient);
       });
 
       ScaffoldMessenger.of(context).showSnackBar(
