@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../models/workout.dart';
 import 'exercise_input.dart';
 import '../models/exercise.dart';
+import '../data/exercise_catalog.dart';
 
 class AddWorkoutForm extends StatefulWidget {
   final void Function(Workout) onSave;
@@ -27,7 +28,14 @@ class _AddWorkoutFormState extends State<AddWorkoutForm> {
 
     if (widget.existingWorkout != null) {
       _exerciseInputs = widget.existingWorkout!.exercises
-          .map((e) => ExerciseInput(name: e.name, sets: e.sets, reps: e.reps))
+          .map(
+            (e) => ExerciseInput(
+              name: e.name,
+              exerciseId: e.exerciseId,
+              sets: e.sets,
+              reps: e.reps,
+            ),
+          )
           .toList();
     } else {
       _exerciseInputs = [ExerciseInput()];
@@ -36,31 +44,37 @@ class _AddWorkoutFormState extends State<AddWorkoutForm> {
 
   void _addExerciseField() =>
       setState(() => _exerciseInputs.add(ExerciseInput()));
-  void _removeExerciseField(int index) =>
-      setState(() => _exerciseInputs.removeAt(index));
 
-  void _save() async {
-    if (_formKey.currentState!.validate()) {
-      final exercises = _exerciseInputs
-          .map(
-            (input) => Exercise(
-              name: input.nameController.text,
-              sets: int.parse(input.setsController.text),
-              reps: int.parse(input.repsController.text),
-            ),
-          )
-          .toList();
+  void _removeExerciseField(int index) {
+    setState(() {
+      final removed = _exerciseInputs.removeAt(index);
+      removed.dispose();
+    });
+  }
 
-      final workout = Workout(
-        id: widget.existingWorkout?.id ?? '',
-        title: _titleController.text,
-        exercises: exercises,
-        duration: exercises.length * 10,
-        calories: exercises.length * 50,
+  void _save() {
+    if (!_formKey.currentState!.validate()) return;
+
+    final exercises = _exerciseInputs.map((input) {
+      final definition = ExerciseCatalog.findById(input.exerciseId!)!;
+
+      return Exercise(
+        exerciseId: definition.id,
+        name: definition.name,
+        sets: int.parse(input.setsController.text),
+        reps: int.parse(input.repsController.text),
       );
+    }).toList();
 
-      widget.onSave(workout);
-    }
+    final workout = Workout(
+      id: widget.existingWorkout?.id ?? '',
+      title: _titleController.text.trim(),
+      exercises: exercises,
+      duration: exercises.length * 10,
+      calories: exercises.length * 50,
+    );
+
+    widget.onSave(workout);
   }
 
   @override
@@ -106,7 +120,7 @@ class _AddWorkoutFormState extends State<AddWorkoutForm> {
                 final input = entry.value;
                 return Column(
                   children: [
-                    input,
+                    ExerciseInputField(input: input),
                     Row(
                       mainAxisAlignment: MainAxisAlignment.end,
                       children: [
@@ -124,14 +138,22 @@ class _AddWorkoutFormState extends State<AddWorkoutForm> {
                 );
               }).toList(),
               const SizedBox(height: 12),
-              ElevatedButton(
-                onPressed: _addExerciseField,
-                child: const Text('Add Exercise'),
-              ),
-              const SizedBox(height: 12),
-              ElevatedButton(
-                onPressed: _save,
-                child: const Text('Save Workout'),
+              Row(
+                children: [
+                  Expanded(
+                    child: OutlinedButton(
+                      onPressed: _addExerciseField,
+                      child: const Text('Add Exercise'),
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: FilledButton(
+                      onPressed: _save,
+                      child: const Text('Save Workout'),
+                    ),
+                  ),
+                ],
               ),
             ],
           ),
