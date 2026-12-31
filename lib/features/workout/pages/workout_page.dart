@@ -10,6 +10,7 @@ import '../repositories/workout_repository.dart';
 import '../repositories/workout_session_repository.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'dart:convert';
+import '../data/exercise_catalog.dart';
 
 class WorkoutPage extends StatefulWidget {
   const WorkoutPage({super.key});
@@ -29,6 +30,31 @@ class _WorkoutPageState extends State<WorkoutPage> {
   void initState() {
     super.initState();
     _loadWorkouts();
+  }
+
+  bool _canStartWorkout(Workout workout) {
+    if (workout.exercises.isEmpty) return false;
+
+    return workout.exercises.every((exercise) {
+      final exerciseId = exercise.exerciseId;
+
+      if (exerciseId == null) return false;
+
+      final definition = ExerciseCatalog.findById(exerciseId);
+
+      return definition != null && definition.name == exercise.name;
+    });
+  }
+
+  void _showWorkoutNeedsUpdateMessage() {
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(
+        content: Text(
+          'Update this workout before starting. '
+          'Select a valid exercise for each entry.',
+        ),
+      ),
+    );
   }
 
   Future<void> _updateWorkout(Workout workout) async {
@@ -82,6 +108,8 @@ class _WorkoutPageState extends State<WorkoutPage> {
   }
 
   Future<void> _startWorkout(Workout workout) async {
+    final canStart = _canStartWorkout(workout);
+
     final workoutSessionsRepo = context.read<WorkoutSessionRepository?>();
 
     if (workoutSessionsRepo == null) return;
@@ -92,11 +120,20 @@ class _WorkoutPageState extends State<WorkoutPage> {
 
     if (json != null) {
       final map = jsonDecode(json);
+
       if (map['workoutId'] == workout.id) {
         if (!mounted) return;
 
         await _openWorkoutTracker(workout);
 
+        return;
+      }
+
+      // prevent starting outdated workouts
+      if (!canStart) {
+        if (!mounted) return;
+
+        _showWorkoutNeedsUpdateMessage();
         return;
       }
 
@@ -175,6 +212,13 @@ class _WorkoutPageState extends State<WorkoutPage> {
 
         return;
       }
+    }
+
+    if(!canStart) {
+      if (!mounted) return;
+
+      _showWorkoutNeedsUpdateMessage();
+      return;
     }
 
     if (!mounted) return;
