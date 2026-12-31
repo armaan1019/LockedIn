@@ -1,15 +1,24 @@
 import 'set_entry.dart';
 
 class ExerciseSession {
+  final String? exerciseId;
   final String name;
   final List<SetEntry> sets;
 
-  ExerciseSession({required this.name, required this.sets});
+  ExerciseSession({
+    this.exerciseId,
+    required this.name,
+    required this.sets,
+  });
 
   Map<String, Object?> toMap() {
     return {
+      if (exerciseId != null) 'exerciseId': exerciseId,
       'name': name,
-      'sets': sets.map((s) => {'reps': s.reps, 'weight': s.weight}).toList(),
+      'sets': sets.map((s) => {
+        'reps': s.reps,
+        'weight': s.weight,
+      }).toList(),
     };
   }
 
@@ -17,6 +26,7 @@ class ExerciseSession {
     final setList = map['sets'] as List<dynamic>? ?? [];
 
     return ExerciseSession(
+      exerciseId: map['exerciseId'] as String?,
       name: map['name'] as String,
       sets: setList
           .map((s) => SetEntry.fromMap(s as Map<String, dynamic>))

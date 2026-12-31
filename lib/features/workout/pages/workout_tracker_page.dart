@@ -31,7 +31,10 @@ class _WorkoutTrackerPageState extends State<WorkoutTrackerPage> {
     super.initState();
 
     exerciseSessions = widget.workout.exercises
-        .map((e) => ExerciseSession(name: e.name, sets: []))
+        .map(
+          (e) =>
+              ExerciseSession(exerciseId: e.exerciseId, name: e.name, sets: []),
+        )
         .toList();
 
     _loadWorkoutProgress();
@@ -358,7 +361,8 @@ class _WorkoutTrackerPageState extends State<WorkoutTrackerPage> {
                 const SizedBox(height: 16),
                 Expanded(
                   child: ListView.builder(
-                    keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+                    keyboardDismissBehavior:
+                        ScrollViewKeyboardDismissBehavior.onDrag,
                     itemCount: currentExercise.sets.length,
                     itemBuilder: (context, index) {
                       final set = currentExercise.sets[index];
@@ -378,7 +382,10 @@ class _WorkoutTrackerPageState extends State<WorkoutTrackerPage> {
                                 onPressed: () => _editSet(set),
                               ),
                               IconButton(
-                                icon: const Icon(Icons.delete, color: Colors.red),
+                                icon: const Icon(
+                                  Icons.delete,
+                                  color: Colors.red,
+                                ),
                                 onPressed: () => _deleteSet(index),
                               ),
                             ],
