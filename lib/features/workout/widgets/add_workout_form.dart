@@ -3,6 +3,7 @@ import '../models/workout.dart';
 import 'exercise_input.dart';
 import '../models/exercise.dart';
 import '../data/exercise_catalog.dart';
+import 'package:flutter_slidable/flutter_slidable.dart';
 
 class AddWorkoutForm extends StatefulWidget {
   final void Function(Workout) onSave;
@@ -138,25 +139,51 @@ class _AddWorkoutFormState extends State<AddWorkoutForm> {
                 itemBuilder: (context, index) {
                   final input = _exerciseInputs[index];
 
-                  return Column(
+                  return Padding(
                     key: ObjectKey(input),
-                    children: [
-                      ExerciseInputField(input: input, index: index),
+                    padding: const EdgeInsets.only(bottom: 12),
 
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.end,
-                        children: [
-                          if (_exerciseInputs.length > 1)
-                            IconButton(
-                              icon: const Icon(
-                                Icons.remove_circle,
-                                color: Colors.red,
-                              ),
-                              onPressed: () => _removeExerciseField(index),
-                            ),
-                        ],
-                      ),
-                    ],
+                    child: Slidable(
+                      key: ObjectKey(input),
+
+                      // Only allow deletion when there is more than one exercise.
+                      endActionPane: _exerciseInputs.length > 1
+                          ? ActionPane(
+                              motion: const BehindMotion(),
+                              extentRatio: 0.22,
+                              children: [
+                                CustomSlidableAction(
+                                  onPressed: (_) => _removeExerciseField(index),
+                                  backgroundColor: Colors.transparent,
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 8,
+                                  ),
+                                  alignment: Alignment.center,
+                                  child: Container(
+                                    width: 48,
+                                    height: 48,
+                                    decoration: BoxDecoration(
+                                      color: Theme.of(
+                                        context,
+                                      ).colorScheme.errorContainer,
+                                      borderRadius: BorderRadius.circular(16),
+                                    ),
+                                    alignment: Alignment.center,
+                                    child: Icon(
+                                      Icons.close_rounded,
+                                      color: Theme.of(
+                                        context,
+                                      ).colorScheme.onErrorContainer,
+                                      size: 24,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            )
+                          : null,
+
+                      child: ExerciseInputField(input: input, index: index),
+                    ),
                   );
                 },
               ),
