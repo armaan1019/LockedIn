@@ -26,8 +26,13 @@ class ExerciseInput {
 
 class ExerciseInputField extends StatelessWidget {
   final ExerciseInput input;
+  final int index;
 
-  const ExerciseInputField({super.key, required this.input});
+  const ExerciseInputField({
+    super.key,
+    required this.input,
+    required this.index,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -35,6 +40,16 @@ class ExerciseInputField extends StatelessWidget {
       padding: const EdgeInsets.symmetric(vertical: 4),
       child: Row(
         children: [
+          ReorderableDragStartListener(
+            index: index,
+            child: const Padding(
+              padding: EdgeInsets.symmetric(horizontal: 4),
+              child: Icon(Icons.drag_handle, color: Colors.grey),
+            ),
+          ),
+
+          const SizedBox(width: 8),
+
           Expanded(
             flex: 3,
             child: RawAutocomplete<ExerciseDefinition>(
@@ -59,9 +74,7 @@ class ExerciseInputField extends StatelessWidget {
                     return TextFormField(
                       controller: controller,
                       focusNode: focusNode,
-                      decoration: const InputDecoration(
-                        labelText: 'Exercise',
-                      ),
+                      decoration: const InputDecoration(labelText: 'Exercise'),
 
                       onChanged: (_) {
                         // Any manual change invalidates the previous selection.

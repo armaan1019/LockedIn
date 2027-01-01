@@ -42,6 +42,17 @@ class _AddWorkoutFormState extends State<AddWorkoutForm> {
     }
   }
 
+  void _reorderExercises(int oldIndex, int newIndex) {
+    setState(() {
+      if (newIndex > oldIndex) {
+        newIndex -= 1;
+      }
+
+      final exercise = _exerciseInputs.removeAt(oldIndex);
+      _exerciseInputs.insert(newIndex, exercise);
+    });
+  }
+
   void _addExerciseField() =>
       setState(() => _exerciseInputs.add(ExerciseInput()));
 
@@ -115,28 +126,40 @@ class _AddWorkoutFormState extends State<AddWorkoutForm> {
                 style: TextStyle(fontWeight: FontWeight.bold),
               ),
               const SizedBox(height: 8),
-              ..._exerciseInputs.asMap().entries.map((entry) {
-                final index = entry.key;
-                final input = entry.value;
-                return Column(
-                  children: [
-                    ExerciseInputField(input: input),
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.end,
-                      children: [
-                        if (_exerciseInputs.length > 1)
-                          IconButton(
-                            icon: const Icon(
-                              Icons.remove_circle,
-                              color: Colors.red,
+              ReorderableListView.builder(
+                shrinkWrap: true,
+                physics: const NeverScrollableScrollPhysics(),
+                buildDefaultDragHandles: false,
+
+                itemCount: _exerciseInputs.length,
+
+                onReorder: _reorderExercises,
+
+                itemBuilder: (context, index) {
+                  final input = _exerciseInputs[index];
+
+                  return Column(
+                    key: ObjectKey(input),
+                    children: [
+                      ExerciseInputField(input: input, index: index),
+
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.end,
+                        children: [
+                          if (_exerciseInputs.length > 1)
+                            IconButton(
+                              icon: const Icon(
+                                Icons.remove_circle,
+                                color: Colors.red,
+                              ),
+                              onPressed: () => _removeExerciseField(index),
                             ),
-                            onPressed: () => _removeExerciseField(index),
-                          ),
-                      ],
-                    ),
-                  ],
-                );
-              }).toList(),
+                        ],
+                      ),
+                    ],
+                  );
+                },
+              ),
               const SizedBox(height: 12),
               Row(
                 children: [
