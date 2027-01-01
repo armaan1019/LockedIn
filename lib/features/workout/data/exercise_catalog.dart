@@ -60,6 +60,11 @@ class ExerciseCatalog {
       aliases: ['pull up'],
     ),
     ExerciseDefinition(
+      id: 'weighted_pull_up',
+      name: 'Weighted Pull-Up',
+      aliases: ['weighted pull up'],
+    ),
+    ExerciseDefinition(
       id: 'chin_up',
       name: 'Chin-Up',
       aliases: ['chin up'],
@@ -67,6 +72,14 @@ class ExerciseCatalog {
     ExerciseDefinition(
       id: 'lat_pulldown',
       name: 'Lat Pulldown',
+    ),
+    ExerciseDefinition(
+      id: 'single_arm_pulldown',
+      name: 'Single Arm Pulldown',
+    ),
+    ExerciseDefinition(
+      id: 'lat_pullover',
+      name: 'Lat Pullover',
     ),
     ExerciseDefinition(
       id: 'barbell_row',
@@ -101,6 +114,10 @@ class ExerciseCatalog {
     ExerciseDefinition(
       id: 'rear_delt_fly',
       name: 'Rear Delt Fly',
+    ),
+    ExerciseDefinition(
+      id: 'face_pull',
+      name: 'Face Pull',
     ),
 
     // LEGS
@@ -179,6 +196,18 @@ class ExerciseCatalog {
       id: 'preacher_curl',
       name: 'Preacher Curl',
     ),
+    ExerciseDefinition(
+      id: 'reverse_dumbbell_bicep_curl',
+      name: 'Reverse Dumbbell Bicep Curl',
+    ),
+    ExerciseDefinition(
+      id: 'reverse_ez_bar_bicep_curl',
+      name: 'Reverse EZ Bar Bicep Curl',
+    ),
+    ExerciseDefinition(
+      id: 'reverse_barbell_bicep_curl',
+      name: 'Reverse Barbell Bicep Curl',
+    ),
 
     // TRICEPS
     ExerciseDefinition(
@@ -206,6 +235,40 @@ class ExerciseCatalog {
     ExerciseDefinition(
       id: 'hanging_leg_raise',
       name: 'Hanging Leg Raise',
+    ),
+    ExerciseDefinition(
+      id: 'cable_core_crunch',
+      name: 'Cable Core Crunch',
+    ),
+    ExerciseDefinition(
+      id: 'russian_twist',
+      name: 'Russian Twist',
+    ),
+    ExerciseDefinition(
+      id: 'lying_leg_raises',
+      name: 'Lying Leg Raises',
+    ),
+    ExerciseDefinition(
+      id: 'ab_wheel_rollout',
+      name: 'Ab Wheel Rollout',
+    ),
+    ExerciseDefinition(
+      id: 'alternating_cross_v_up',
+      name: 'Alternating Cross V-Up',
+    ),
+
+    // FOREARMS
+    ExerciseDefinition(
+      id: 'behind_the_back_barbell_wrist_curl',
+      name: 'Behind-the-Back Barbell Wrist Curl',
+    ),
+    ExerciseDefinition(
+      id: 'seated_dumbbell_reverse_curl',
+      name: 'Seated Dumbbell Reverse Curl',
+    ),
+    ExerciseDefinition(
+      id: 'seated_dumbbell_wrist_curl',
+      name: 'Seated Dumbbell Wrist Curl',
     ),
   ];
 
